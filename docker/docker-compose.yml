@@ -1,0 +1,290 @@
+# =======================================================================
+# Platform Name            platys-platform
+# Platform Stack:          trivadis/platys-modern-data-platform
+# Platform Stack Version:  develop
+# =======================================================================
+networks:
+  default:
+    name: platys-platform
+services:
+  #  ================================== PostgreSQL ========================================== #
+  postgresql:
+    image: postgres:18
+    container_name: postgresql
+    hostname: postgresql
+    labels:
+      com.platys.name: postgresql
+      com.platys.description: Open-Source object-relational database system
+      com.platys.password.envvars: PLATYS_POSTGRESQL_PASSWORD,PLATYS_POSTGRESQL_MULTIPLE_PASSWORD
+    ports:
+      - 5432:5432
+    environment:
+      - POSTGRES_PASSWORD=${PLATYS_POSTGRESQL_PASSWORD:-abc123!}
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=postgres
+#      - POSTGRES_INITDB_ARGS=--encoding=UTF8 --data-checksums      
+      - POSTGRES_MULTIPLE_DATABASES=demodb
+      - POSTGRES_MULTIPLE_USERS=demo
+      - POSTGRES_MULTIPLE_PASSWORDS=${PLATYS_POSTGRESQL_MULTIPLE_PASSWORD:-abc123!}
+      - POSTGRES_MULTIPLE_ADDL_ROLES=
+      - PGDATA=/var/lib/postgresql/data/pgdata
+      - DB_SCHEMA=demo
+    volumes:
+      - ./data-transfer:/data-transfer
+      - ./init/postgresql:/docker-entrypoint-initdb.d/
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U postgres]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  #  ================================== Trino ========================================== #
+  trino-1:
+    image: trinodb/trino:479
+    hostname: trino-1
+    container_name: trino-1
+    labels:
+      com.platys.name: trino
+      com.platys.description: SQL Virtualization Engine
+      com.platys.webui.title: Trino UI
+      com.platys.webui.url: http://dataplatform:28082/ui/preview
+      com.platys.password.envvars: PLATYS_GSHEET_CREDENTIALS_KEY
+    ports:
+      - 28082:8080
+      - 28087:8443
+    environment:
+      COORDINATOR_HOST: trino-1
+      CATALOG_MANAGEMENT: static
+      CATALOG_CONFIG_DIR: /catalog
+      #CATALOG_STORE: file
+      QUERY_MAX_MEMORY_PER_NODE: 4GB
+      POSTGRESQL_DATABASE: postgres
+      POSTGRESQL_USER: postgres
+      POSTGRESQL_PASSWORD: abc123!
+      EVENT_LISTENER_CONFIG_FILES: ''
+    volumes:
+      - ./data-transfer:/data-transfer
+      - ./conf/trino/cluster/config.properties:/etc/trino/config.properties
+      - ./conf/trino/cluster/node.properties:/etc/trino/node.properties
+      - ./conf/trino/cluster/log-debug.properties:/etc/trino/log.properties
+      - ./conf/trino/catalog/postgresql.properties:/catalog/postgresql.properties
+      - ./custom-conf/trino/security:/etc/trino/security
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, trino --version]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  trino-worker-11:
+    image: trinodb/trino:479
+    hostname: trino-worker-11
+    container_name: trino-worker-11
+    labels:
+      com.platys.name: trino
+      com.platys.description: SQL Virtualization Engine
+    environment:
+      COORDINATOR_HOST: trino-1
+      CATALOG_MANAGEMENT: static
+      CATALOG_CONFIG_DIR: /catalog
+      #CATALOG_STORE: file
+      QUERY_MAX_MEMORY_PER_NODE: 4GB
+      POSTGRESQL_DATABASE: postgres
+      POSTGRESQL_USER: postgres
+      POSTGRESQL_PASSWORD: abc123!
+      EVENT_LISTENER_CONFIG_FILES: ''
+    volumes:
+      - ./data-transfer:/data-transfer
+      - ./conf/trino/cluster/worker.config.properties:/etc/trino/config.properties
+      - ./conf/trino/cluster/node.properties:/etc/trino/node.properties
+      - ./conf/trino/cluster/log-debug.properties:/etc/trino/log.properties
+      - ./conf/trino/catalog/postgresql.properties:/catalog/postgresql.properties
+      - ./custom-conf/trino/security:/etc/trino/security
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, trino --version]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  #  ================================== Trino ========================================== #
+  trino-2:
+    image: trinodb/trino:479
+    hostname: trino-2
+    container_name: trino-2
+    labels:
+      com.platys.name: trino
+      com.platys.description: SQL Virtualization Engine
+      com.platys.webui.title: Trino UI
+      com.platys.webui.url: http://dataplatform:28083/ui/preview
+      com.platys.password.envvars: PLATYS_GSHEET_CREDENTIALS_KEY
+    ports:
+      - 28083:8080
+      - 28088:8443
+    environment:
+      COORDINATOR_HOST: trino-2
+      CATALOG_MANAGEMENT: static
+      CATALOG_CONFIG_DIR: /catalog
+      #CATALOG_STORE: file
+      QUERY_MAX_MEMORY_PER_NODE: 4GB
+      POSTGRESQL_DATABASE: postgres
+      POSTGRESQL_USER: postgres
+      POSTGRESQL_PASSWORD: abc123!
+      EVENT_LISTENER_CONFIG_FILES: ''
+    volumes:
+      - ./data-transfer:/data-transfer
+      - ./conf/trino/cluster/config.properties:/etc/trino/config.properties
+      - ./conf/trino/cluster/node.properties:/etc/trino/node.properties
+      - ./conf/trino/cluster/log-debug.properties:/etc/trino/log.properties
+      - ./conf/trino/catalog/postgresql.properties:/catalog/postgresql.properties
+      - ./custom-conf/trino/security:/etc/trino/security
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, trino --version]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  trino-worker-21:
+    image: trinodb/trino:479
+    hostname: trino-worker-21
+    container_name: trino-worker-21
+    labels:
+      com.platys.name: trino
+      com.platys.description: SQL Virtualization Engine
+    environment:
+      COORDINATOR_HOST: trino-2
+      CATALOG_MANAGEMENT: static
+      CATALOG_CONFIG_DIR: /catalog
+      #CATALOG_STORE: file
+      QUERY_MAX_MEMORY_PER_NODE: 4GB
+      POSTGRESQL_DATABASE: postgres
+      POSTGRESQL_USER: postgres
+      POSTGRESQL_PASSWORD: abc123!
+      EVENT_LISTENER_CONFIG_FILES: ''
+    volumes:
+      - ./data-transfer:/data-transfer
+      - ./conf/trino/cluster/worker.config.properties:/etc/trino/config.properties
+      - ./conf/trino/cluster/node.properties:/etc/trino/node.properties
+      - ./conf/trino/cluster/log-debug.properties:/etc/trino/log.properties
+      - ./conf/trino/catalog/postgresql.properties:/catalog/postgresql.properties
+      - ./custom-conf/trino/security:/etc/trino/security
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, trino --version]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  trino-cli:
+    image: trivadis/trino-cli:latest
+    hostname: trino-cli
+    container_name: trino-cli
+    labels:
+      com.platys.name: trino
+      com.platys.description: Trino CLI
+    volumes:
+      - ./data-transfer:/data-transfer
+    tty: true
+    restart: unless-stopped
+  #  ================================== Trino Gateway ========================================== #
+  trino-gateway:
+    image: trinodb/trino-gateway:latest
+    container_name: trino-gateway
+    hostname: trino-gateway
+    depends_on:
+      trino-1:
+        condition: service_healthy
+      postgresql:
+        condition: service_healthy
+    labels:
+      com.platys.name: trino-gateway
+      com.platys.description: Trino Gateway
+      com.platys.webui.title: Trino Gateway
+      com.platys.webui.url: http://dataplatform:28270
+      com.platys.restapi.title: Trino Gateway API
+      com.platys.restapi.url: http://dataplatform:28270/entity/GATEWAY_BACKEND
+    ports:
+      - 28270:8080
+    environment:
+      - RULES_ENGINE_ENABLED=False
+      - RULES_TYPE=FILE
+      - RULES_CONFIG_PATH=/etc/trino-gateway/routing-rules.yml
+      - RULES_URL_PATH=
+      - MONITOR_TYPE=INFO_API
+      - ANALYZE_REQUEST=false
+      - TASK_DELAY=60s    # Delay in seconds
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=abc123!
+      - POSTGRES_DB=postgres
+      - POSTGRES_HOST=postgresql
+      - DATA_STORE_MIGRATIONS_ENABLED=True
+      - QUERY_HISTORY_ENABLED=True
+      - UI_DISABLE_DASHBOARD=
+      - UI_DISABLE_CLUSTER=
+      - UI_DISABLE_RESOURCE_GROUP=
+      - UI_DISABLE_SELECTOR=
+      - UI_DISABLE_HISTORY=
+      - UI_DISABLE_ROUTING_RULES=
+      - MODULE_ENABLE_QUERY_COUNT_BASED_ROUTER=
+      - LOG_LEVELS_FILE=/etc/trino-gateway/log.properties
+    volumes:
+      - ./data-transfer:/data-transfer
+      - ./conf/trino-gateway/config.yaml:/etc/trino-gateway/config.yaml
+      - ./conf/trino-gateway/log.properties:/etc/trino-gateway/log.properties
+      - ./scripts/trino-gateway/rules/routing-rules-default.yml:/etc/trino-gateway/routing-rules.yml
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, /usr/lib/trino-gateway/bin/health-check || exit 1]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+  #  ================================== markdown-viewer ========================================== #
+  markdown-viewer:
+    image: dannyben/madness:latest
+    container_name: markdown-viewer
+    hostname: markdown-viewer
+    labels:
+      com.platys.name: markdown-viewer
+      com.platys.description: Platys Platform homepage viewer
+      com.platys.webui.title: Markdown Viewer UI
+      com.platys.webui.url: http://dataplatform:80
+    ports:
+      - 80:3000
+    volumes:
+      - ./artefacts:/docs
+      - ./conf/markdown-viewer/markdown-madness.yml:/docs/.madness.yml
+      - ./data-transfer:/data-transfer
+    command: server
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, curl -f http://markdown-viewer:3000 || exit 1]
+      interval: 1m30s
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+  markdown-renderer:
+    image: trivadis/jinja2-renderer:0.8.1
+    container_name: markdown-renderer
+    hostname: markdown-renderer
+    labels:
+      com.platys.name: markdown-renderer
+      com.platys.description: Platys Platform homepage rendering
+    environment:
+      USE_PUBLIC_IP: 'True'
+      PUBLIC_IP: ${PUBLIC_IP:-127.0.0.1}
+      DOCKER_HOST_IP: ${DOCKER_HOST_IP:-localhost}
+      DATAPLATFORM_HOME: ${DATAPLATFORM_HOME}
+      PLATYS_PLATFORM_NAME: platys-platform
+      PLATYS_PLATFORM_STACK: trivadis/platys-modern-data-platform
+      PLATYS_PLATFORM_STACK_VERSION: develop
+      PLATYS_COPY_COOKBOOK_DATA: 'True'
+      PLATYS_DATACENTER:
+      SERVICE_LIST_VERSION: 2
+    volumes:
+      - ./artefacts/templates:/templates
+      - ./artefacts/templates:/scripts
+      - .:/variables
+      - ./artefacts:/output
+      - ./data-transfer:/data-transfer
+    init: true
+volumes:
+  data-transfer-vol:
+    name: data_transfer_vol
